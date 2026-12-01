@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Technical PM · v26.11.28-0820</title>
+<title>Technical PM · v26.12.01-0940</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -258,7 +258,7 @@ tr.b-par .cell{font-weight:700;font-size:14.5px}
     <button id="menuBtn" class="md:hidden p-2" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
     <a href="#/projects" class="font-bold whitespace-nowrap" title="Về danh sách dự án"><i class="fa-solid fa-gears text-brand mr-2"></i>Technical PM</a>
     <div id="crumb" class="hidden sm:block text-mute text-sm truncate">/ Dự án</div>
-    <span class="mono text-[10px] rounded px-1.5 py-0.5 shrink-0" style="background:rgba(22,163,74,.15);color:#15803d" title="Số phiên bản file đang chạy">v26.11.28-0820</span>
+    <span class="mono text-[10px] rounded px-1.5 py-0.5 shrink-0" style="background:rgba(22,163,74,.15);color:#15803d" title="Số phiên bản file đang chạy">v26.12.01-0940</span>
     <div class="flex-1"></div>
 
     <button id="gsBtn" class="p-2" title="Tìm kiếm toàn bộ (/ hoặc Ctrl+K)" aria-label="Tìm kiếm toàn bộ"><i class="fa-solid fa-magnifying-glass"></i></button>
@@ -773,7 +773,7 @@ function card(p){
   const stat=(l,v,sub,cls='')=>`<div class="rounded-xl px-3 py-2 min-w-0" style="background:color-mix(in srgb,var(--ink) 4%,var(--surface))"><div class="text-[10px] font-semibold tracking-wide uppercase text-mute truncate">${l}</div><div class="mono text-lg font-bold text-ink whitespace-nowrap overflow-hidden ${cls}">${v}<span class="text-xs font-normal text-mute ml-0.5">${sub}</span></div></div>`;
   const ap=p.approved?['✓ Đã duyệt','bg-green-100 text-green-700']:['Chờ duyệt','bg-yellow-100 text-yellow-700'];
   const spent=mv(s.actual),plan=mv(s.planned),over=s.planned&&s.actual>s.planned;
-  const sub=p.client||p.description||'';
+  const sub=p.client||descVisible(p)||'';
   const tp=(()=>{const a=Date.parse(p.start_date),b=Date.parse(p.end_date),n=Date.parse(today());if(!a||!b||b<=a)return null;return Math.max(0,Math.min(100,Math.round((n-a)/(b-a)*100)))})();
   const slow=tp!==null&&effStatus(p,s)!=='completed'&&s.pct+15<tp;
   const extra=adm?wRows(p.id,'WC').reduce((a,r)=>a+(+r.actual||0),0):0;
@@ -786,7 +786,7 @@ function card(p){
     ${stat('Tiến độ',s.pct+'%','')}
     ${adm?stat('Thực chi',spent[0],spent[1],over?'text-red-600':''):stat('Thực chi','<i class="fa-solid fa-lock text-sm text-mute"></i>','')}
     ${stat('Đầu việc',done,'/'+s.leaf.length)}</div>
-   <div><div class="flex justify-between text-xs text-mute gap-2"><span class="truncate">Tiến độ tổng thể: <b class="mono text-ink">${s.pct}%</b>${tp!==null?` • Thời gian trôi qua: <b class="mono text-ink">${tp}%</b>`:''}</span>${slow?'<span class="font-semibold whitespace-nowrap" style="color:#ea580c">● Chậm nhịp KH</span>':''}</div><div class="relative">${bar(s.pct)}${tp!==null?`<span class="absolute top-0 bottom-0" style="left:${tp}%;width:2px;background:#ea580c" title="Thời gian đã trôi qua ${tp}%"></span>`:''}</div>${extra>0?`<div class="text-xs font-semibold mt-1" style="color:#ea580c">+ Phát sinh ngoài dự toán: ${fmtVND(extra)}</div>`:''}</div>
+   <div><div class="flex justify-between text-xs text-mute gap-2"><span class="truncate">Tiến độ tổng thể: <b class="mono text-ink">${s.pct}%</b>${tp!==null?` <span class="mx-1">·</span> Thời gian trôi qua: <b class="mono text-ink">${tp}%</b>`:''}</span>${slow?'<span class="font-semibold whitespace-nowrap" style="color:#ea580c">● Chậm nhịp KH</span>':''}</div><div class="relative">${bar(s.pct)}${tp!==null?`<span class="absolute top-0 bottom-0" style="left:${tp}%;width:2px;background:#ea580c" title="Thời gian đã trôi qua ${tp}%"></span>`:''}</div>${extra>0?`<div class="text-xs font-semibold mt-1" style="color:#ea580c">+ Phát sinh ngoài dự toán: ${fmtVND(extra)}</div>`:''}</div>
    ${s.pct>=100||p.status==='completed'?`<button type="button" data-handover="${p.id}" class="text-xs font-semibold text-left" style="color:#d97706">⚡ Bàn giao sang Nhà máy</button>`:''}
    <button type="button" data-qv="${p.id}" class="text-xs font-semibold text-brand hover:underline text-left">👁️ Xem nhanh</button>
    <button type="button" data-cprep="${p.id}" class="text-xs font-semibold text-brand hover:underline text-left">📋 Copy báo cáo dự án</button>
@@ -1009,14 +1009,16 @@ function projectForm(id){
   const f=(l,n,v,t='text',c='')=>`<label class="block ${c}"><span class="text-mute text-xs">${l}</span><input name="${n}" type="${t}" value="${esc(v)}" class="inp"></label>`;
   modal(`<h3 class="font-bold text-lg mb-3">${id?'Sửa dự án':'Dự án mới'}</h3><div class="grid grid-cols-2 gap-3 text-sm">${f('Mã dự án','code',p.code)}
    <label class="block"><span class="text-mute text-xs">Trạng thái</span><select name="status" class="inp">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${k===p.status?'selected':''}>${v[0]}</option>`).join('')}</select></label>
-   ${f('Tên dự án','name',p.name,'text','col-span-2')}${f('Khách hàng / Đối tác','client',p.client||'','text','col-span-2')}${f('Mô tả','description',p.description,'text','col-span-2')}
+   ${f('Tên dự án','name',p.name,'text','col-span-2')}${f('Khách hàng / Đối tác','client',p.client||'','text','col-span-2')}${f('Mô tả','description',id?descVisible(p):'','text','col-span-2')}
    ${f('Ngày bắt đầu','start_date',p.start_date,'date')}${f('Ngày kết thúc','end_date',p.end_date,'date')}${f('Tỷ giá USD → VND','exchange_rate',p.exchange_rate,'number','col-span-2')}</div>
    <div id="formErr" class="text-red-600 text-sm mt-2 h-5"></div>
    <div class="flex justify-end gap-2 mt-2"><button class="btn-ghost" id="cancelBtn">Hủy</button><button class="btn" id="saveBtn">Lưu</button></div>`);
   $('#cancelBtn').onclick=closeModal;
   $('#saveBtn').onclick=()=>{
     const v=n=>$('#modal [name='+n+']').value.trim();
-    const row={code:v('code'),name:v('name'),client:v('client'),description:v('description'),status:v('status'),start_date:v('start_date'),end_date:v('end_date'),exchange_rate:+v('exchange_rate')};
+    const descBase=v('description'),FT=id?factGet(p):{},hasFact=FT&&(FT.contract||FT.vendor||FT.spec||FT.plant||(FT.links&&FT.links.length));
+    const description=hasFact?descBase+(descBase?'\n\n':'')+'<!--FACT:'+JSON.stringify(FT)+'-->':descBase;   // giữ nguyên hồ sơ cốt lõi ẩn, không để form này xóa mất
+    const row={code:v('code'),name:v('name'),client:v('client'),description,status:v('status'),start_date:v('start_date'),end_date:v('end_date'),exchange_rate:+v('exchange_rate')};
     const err=!row.name?'Vui lòng nhập tên dự án':!row.start_date||!row.end_date?'Vui lòng chọn ngày bắt đầu và kết thúc':row.end_date<row.start_date?'Ngày kết thúc phải sau ngày bắt đầu':!(row.exchange_rate>0)?'Tỷ giá phải lớn hơn 0':'';
     if(err){$('#formErr').textContent=err;return}
     (id?updateProject(id,row):addProject(row));
